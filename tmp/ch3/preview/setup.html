@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>First administrator setup · Naval Transport Management System</title>
+    <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guest-page auth-page">
+<header class="topbar guest-topbar">
+    <a class="brand" href="index.php?page=login">
+        <span class="brand-mark">NT</span>
+        <span class="brand-copy"><strong>Naval Transport</strong><small>Management System</small></span>
+    </a>
+</header>
+<main class="guest-content"><p style="font-size:12px;color:#677487;margin:0 0 12px">Interface preview · no account information entered</p>
+    <section class="panel form-panel guest-panel">
+    <p class="eyebrow">One-time setup</p>
+    <h1>Create the first administrator</h1>
+    <p class="muted">This setup page becomes unavailable after the first user account is saved.</p>
+    <form method="post" action="index.php?page=setup" class="form-grid">
+        <input type="hidden" name="csrf_token" value="1371348fb413b5c6195fac5a13b1dc2a3c6cbe7a70ebafc3cdb28690d28d0cb8">
+        <label class="full-width">Full name <input name="full_name" maxlength="120" autocomplete="name" required></label>
+        <label class="full-width">Username <input name="username" maxlength="60" autocomplete="username" required></label>
+        <label class="full-width">Password <input type="password" name="password" minlength="10" autocomplete="new-password" required></label>
+        <div class="form-actions full-width"><button class="button" type="submit">Create administrator</button></div>
+    </form>
+</section>
+</main>
+</body>
+</html>

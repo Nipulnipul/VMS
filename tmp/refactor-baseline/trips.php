@@ -1,0 +1,65 @@
+<?php
+declare(strict_types=1);
+
+if ($page === 'trips' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireRole(['administrator', 'transport_officer', 'transport_assistant']);
+    verifyCsrf();
+    $bookingId = filter_var($_POST['booking_id'] ?? null, FILTER_VALIDATE_INT);
+    $action = postString('trip_action', 20);
+    $tripQuery = $pdo->prepare(
+        'SELECT b.status, b.id, a.assistant_id, v.id AS vehicle_id, v.current_mileage
+         FROM bookings b JOIN assignments a ON a.booking_id = b.id
+         JOIN vehicles v ON v.id = a.vehicle_id WHERE b.id = :id'
+    );
+    $tripQuery->execute(['id' => $bookingId]);
+    $tripBooking = $tripQuery->fetch();
+    if (!$tripBooking || (currentUser()['role'] === 'transport_assistant'
+        && (int) $tripBooking['assistant_id'] !== (int) currentUser()['assistant_id'])) {
+        flash('Trip not found or you are not assigned to it.', 'error');
+        redirect('trips');
+    }
+
+    if ($action === 'start' && $tripBooking['status'] === 'assigned') {
+        $startingMileage = filter_var($_POST['starting_mileage'] ?? null, FILTER_VALIDATE_FLOAT);
+        if ($startingMileage === false || $startingMileage < (float) $tripBooking['current_mileage']) {
+            flash('Starting mileage must be at least the vehicle’s current recorded mileage.', 'error');
+            redirect('trips');
+        }
+        $pdo->beginTransaction();
+        $pdo->prepare(
+            'INSERT INTO trips (booking_id, departure_time, starting_mileage)
+             VALUES (:booking_id, NOW(), :mileage)'
+        )->execute(['booking_id' => $bookingId, 'mileage' => $startingMileage]);
+        $pdo->prepare('UPDATE bookings SET status = \'in_progress\' WHERE id = :id')->execute(['id' => $bookingId]);
+        audit($pdo, (int) currentUser()['id'], 'trip_started', 'booking', $bookingId);
+        $pdo->commit();
+        flash('Trip started.');
+    } elseif ($action === 'complete' && $tripBooking['status'] === 'in_progress') {
+        $trip = $pdo->prepare('SELECT starting_mileage FROM trips WHERE booking_id = :id');
+        $trip->execute(['id' => $bookingId]);
+        $startingMileage = (float) $trip->fetchColumn();
+        $endingMileage = filter_var($_POST['ending_mileage'] ?? null, FILTER_VALIDATE_FLOAT);
+        if ($endingMileage === false || $endingMileage < $startingMileage) {
+            flash('Ending mileage must be equal to or greater than the starting mileage.', 'error');
+            redirect('trips');
+        }
+        $pdo->beginTransaction();
+        $pdo->prepare(
+            'UPDATE trips SET arrival_time = NOW(), ending_mileage = :mileage,
+             remarks = :remarks, completed_at = NOW() WHERE booking_id = :booking_id'
+        )->execute([
+            'mileage' => $endingMileage,
+            'remarks' => postString('remarks', 2000) ?: null,
+            'booking_id' => $bookingId,
+        ]);
+        $pdo->prepare('UPDATE vehicles SET current_mileage = :mileage WHERE id = :id')
+            ->execute(['mileage' => $endingMileage, 'id' => $tripBooking['vehicle_id']]);
+        $pdo->prepare('UPDATE bookings SET status = \'completed\' WHERE id = :id')->execute(['id' => $bookingId]);
+        audit($pdo, (int) currentUser()['id'], 'trip_completed', 'booking', $bookingId);
+        $pdo->commit();
+        flash('Trip completed and vehicle mileage updated.');
+    } else {
+        flash('That trip action is not valid for the current status.', 'error');
+    }
+    redirect('trips');
+}
