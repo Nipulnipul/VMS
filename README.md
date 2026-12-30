@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Vehicle Transport Management System
 
 A learning project for a small, role-based transport booking prototype built with PHP and MySQL.
@@ -28,3 +29,7 @@ The database accepts `administrator`, `transport_officer`, `requesting_user`, an
 ## Learning and authorship
 
 This project is organized so each part can be studied and explained. Before submitting code, be sure you can describe what each query and permission check does, and make your own changes as you learn. Record any AI assistance and what you verified independently in the relevant weekly portfolio chapter, following the module guideline.
+=======
+# VMS
+this is a vehical management system where drivers can be allocated to vehicals and users can request vehicals at any time.
+>>>>>>> origin/main
